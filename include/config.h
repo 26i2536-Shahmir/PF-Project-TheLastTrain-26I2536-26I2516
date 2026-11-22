@@ -12,6 +12,8 @@ const int MAX_TIME = 50;
 const int INITIAL_ENERGY = 100;
 const int INITIAL_TIME = 50;
 const int INITIAL_SCORE = 0;
+const int EMERGENCY_TRIPS_GRANTED = 2;
+const int ENERGY_PACK_COUNT = 2; 
 
 // --- Inventory & Array Capacities ---
 const int MAX_INVENTORY_CAPACITY = 10;
@@ -41,7 +43,7 @@ const int COST_ITEM_USE_TIME        = -1;
 // --- Resource Item Bonuses ---
 const int BONUS_ENERGY_PACK         = 25;
 const int BONUS_EMERGENCY_TOOLKIT   = 15;
-const int BONUS_OBSERVATION_TOKEN   = 15;
+const int BONUS_OBSERVATION_TOKEN   = 15;   
 
 // --- Score Awards ---
 const int SCORE_KEY_COLLECT         = 10;

@@ -4,15 +4,15 @@
 #include "state.h"
 
 // Terminal Visualization using primitive variables
-void renderDashboard(int playerFloor, int playerRoom, int energy, int time, int score,
-                     const char inventory[MAX_INVENTORY_CAPACITY], int inventoryCount,
-                     int emergencyTripsLeft);
+void renderdashboard(int playerfloor, int playerroom, int energy, int time, int score,
+                     const char inventory[MAX_INVENTORY_CAPACITY], int inventorycount,
+                     int emergencytripsleft);
 
-void renderRoomDetails(int floor, int room,
-                       const char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
-                       int entityCount);
+void renderroomdetails(int floor, int room,
+                       const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+                       int entitycount);
 
-void renderAsciiBuilding(int playerFloor, int playerRoom);
-void renderObjectivesChecklist(const bool objectives[NUM_OBJECTIVES]);
+void renderasciibuilding(int playerfloor, int playerroom);
+void renderobjectiveschecklist(const bool objectives[NUM_OBJECTIVES]);
 
 #endif // VIEWER_IFACE_H

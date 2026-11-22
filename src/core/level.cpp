@@ -1,6 +1,6 @@
+#include "physics.h"
 #include "level.h"
 #include "util.h"
-#include "physics.h"
 #include <fstream>
 #include <iostream>
 using namespace std;
@@ -44,7 +44,7 @@ const char* getroomname(int floor, int room)
     if(!isvalidroom(floor, room))
         return "Unknown room";
 
-    return ROOM_NAME[floor - 1][room - 1];
+    return ROOM_NAMES[floor - 1][room - 1];
 }
 
 static bool isknownentity(char symbol)
@@ -90,7 +90,7 @@ static int countlines(const char* filename)
         return -1;
     char buffer[MAX_LINE_LEN];
     int count = 0;
-    while(file.getline(bugger, MAX_LINE_LEN))
+    while(file.getline(buffer, MAX_LINE_LEN))
     {
         count++;
     }
@@ -156,7 +156,7 @@ static int findfloorline(char** lines, int linecount, int floor, int labelcols[R
         int r=0;
         while(r<ROOMS_PER_FLOOR)
         {
-            labelcols[r] = findlabel(lines[i], floor, r+1)
+            labelcols[r] = findlabel(lines[i], floor, r+1);
             if(labelcols[r] == -1 || (r>0 && labelcols[r] < labelcols[r-1]))
                 break;
 
@@ -190,10 +190,12 @@ static bool readwalls(const char* line, const int labelcols[ROOMS_PER_FLOOR], ch
             if(symbol != '|')
                 return false;
             else
+            {
                 bool goodwall = symbol == CONN_DOOR || CONN_WINDOW || CONN_LIFT1 || CONN_LOCKED_DOOR || CONN_SOLID_WALL;
 
-            if(!goodwall || col >= labelcols[r+1])
-                return false;
+                if(!goodwall || col >= labelcols[r+1])
+                    return false;
+            }
         }
         walls[r] = symbol;
         wallcols[r] = col;
@@ -237,7 +239,7 @@ static bool readroomitems(const char* itemline, int firstcol, int lastcol, int f
 
 static bool readfloor(char** lines, int linecount, int floor, char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
 {
-    int labelcol[ROOMS_PER_FLOOR];
+    int labelcols[ROOMS_PER_FLOOR];
     int n = findfloorline(lines, linecount, floor, labelcols);
     if(n == -1)
     {
@@ -290,7 +292,7 @@ bool loadbuildingmap(const char* filename, char horizontalconn[NUM_FLOORS][ROOMS
         for(int r=0; r<ROOMS_PER_FLOOR; r++)
         {
             entitycounts[f][r] = 0;
-            for(int e=0; e<MAX_ENTITIES_PER_FLOOR; e++)
+            for(int e=0; e<MAX_ENTITIES_PER_ROOM; e++)
             {
                 roomentities[f][r][e] = ENT_NONE;
             }
@@ -304,7 +306,7 @@ bool loadbuildingmap(const char* filename, char horizontalconn[NUM_FLOORS][ROOMS
     if(linecount <= 0)
         return false;
 
-    char** lines = readallline(filename, linecount);
+    char** lines = readalllines(filename, linecount);
     if(lines == nullptr)
     {
         return false;
@@ -316,7 +318,7 @@ bool loadbuildingmap(const char* filename, char horizontalconn[NUM_FLOORS][ROOMS
     {
         ok = readfloor(lines, linecount, floor, horizontalconn, roomentities, entitycounts);
     }
-    freealllines(linecount);
+    freealllines(lines, linecount);
     return ok;
 }
 
@@ -325,7 +327,7 @@ static bool splitkeyvalue(const char* line, char key[MAX_LINE_LEN], char value[M
     int colon = 0;
     while(line[colon] != '\0' && line[colon] != ':')
     {
-        colon++''
+        colon++;
     }
 
     if(line[colon] != ':')
@@ -386,7 +388,7 @@ static bool readclues(const char* value, bool objectives[NUM_OBJECTIVES])
 }
 
 static bool readinventory(const char* value , char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount){
-    if stringequals(value , "NONE ")
+    if (stringequals(value , "NONE "))
         return true;
     for(int i = 0; value[i] != '\0'; i++){
         char c = value[i];
@@ -411,26 +413,26 @@ static bool usesetting(const char* key, const char* value, int& playerfloor, int
             playerroom = 0; 
             return true;
         }
-        return parseroomlabel(value, playerfloor, playerroom) && isvalidroom(playerfloor, playerroom);
+        return parseroomlabel(value, playerfloor, *playerroom) && isvalidroom(playerfloor, *playerroom);
     }
     if(stringequals(key, "INITIAL_ENERGY"))
-        return parseint(value, energy);
+        return parseint(value, *energy);
     if(stringequals(key, "INITIAL_TIME"))
-        return parseint(value, time);
+        return parseint(value, *time);
     if(stringequals(key, "INITIAL_SCORE"))
-        return parseint(value, score);
+        return parseint(value, *score);
     if(stringequals(key, "MAX_ENERGY"))
         return checkmaximum(key, value, MAX_ENERGY);
     if(stringequals(key, "MAX_TIME"))
         return checkmaximum(key, value, MAX_TIME);
     if(stringequals(key, "INITIAL_INVENTORY"))
-        return readinventory(value, inventory, inventorycount);
+        return readinventory(value, inventory, *inventorycount);
     if(stringequals(key, "CLUE_COLLECTED"))
         return readclues(value, objectives);
     if(stringequals(key, "PASSENGER_RESCUED"))
         return readyesno(value, objectives[OBJ_PASSENGER_RESCUED]);
     if(stringequals(key, "CAT_RESCUED"))
-        return readyesno(value, objectives[OBJ_CAT_RESCUED]);
+        return readyesno(value, objectives[OBJ_CAT_SECURED]);
     if(stringequals(key, "CABINET_UNLOCKED"))
         return readyesno(value, objectives[OBJ_CABINET_UNLOCKED]);
     if(stringequals(key, "TRAIN_KEY_COLLECTED"))
@@ -483,10 +485,9 @@ bool loadinitialstate(const char* filename, int& playerfloor, int& playerroom, i
         trimwhitespace(line);
         if(line[0] == '\0')
             continue;
-        if(!splitkeyvalue(line, key, value) || !usesetting(key, value, playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives))
+        if(!splitkeyvalue(line, key, value) || !usesetting(key, value, playerfloor, &playerroom, &energy, &time, &score, inventory, &inventorycount, objectives))
         {
-            c
-            err << "State file error on line " << linenumber << ": " << line << "\n";
+            cerr << "State file error on line " << linenumber << ": " << line << "\n";
             return false;
         }
     }
@@ -505,16 +506,18 @@ bool loadinitialstate(const char* filename, int& playerfloor, int& playerroom, i
     }
     return true;
 }
-static int markreachablerooms (int startfloor , int startroom , const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1 ], bool lockeddooropen , bool lift2open, bool visited[NUM_FLOORS][ROOMS_PER_FLOOR]){
-for(int f = 0 ; f<NUM_FLOORS ; f++)
-    for(int r = 0 ; r < ROOMS_PER_FLOOR; r++ ){
-        visited[f][r] = false;
+static int markreachablerooms (int startfloor , int startroom , const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1 ], bool lockeddooropen , bool lift2open, bool visited[NUM_FLOORS][ROOMS_PER_FLOOR])
+{
+    for(int f = 0 ; f<NUM_FLOORS ; f++){
+        for(int r = 0 ; r < ROOMS_PER_FLOOR; r++ ){
+            visited[f][r] = false;
 
+        }
     }
     if(!isvalidroom(startfloor , startroom))
     return 0;
 
-    visited[startfloor -1 ][startroom - 1 ] = true ;
+    visited[startfloor -1 ][startroom - 1 ] = true;
     int count = 1 ;
     bool foundnew = true;
     while(foundnew ){
@@ -548,12 +551,15 @@ int countreachablerooms(int startfloor , int startroom , const char horizontalco
     bool visited[NUM_FLOORS][ROOMS_PER_FLOOR];
     return markreachablerooms(startfloor , startroom, horizontalconn , true , true , visited);
 }
-bool validatestartingroom(int startfloor , int startroom , const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR -1 ]){
+bool validatestartingroom(int startfloor , int startroom , const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR -1 ])
+{
     if(!isvalidroom(startfloor , startroom))
     return false;
 return countreachablerooms(startfloor , startroom , horizontalconn) == TOTAL_ROOMS;
 }
-static bool iteminmarkedroom(char symbol , const bool visited[NUM_FLOORS][ROOMS_PER_FLOOR], const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], const int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR]){
+
+static bool iteminmarkedroom(char symbol , const bool visited[NUM_FLOORS][ROOMS_PER_FLOOR], const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], const int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
+{
     for(int f = 0 ; f < NUM_FLOORS ; f++)
     for(int r = 0; r < ROOMS_PER_FLOOR; r++)
 for(int e = 0 ; visited[f][r] && e < entitycounts[f][r];e++)
@@ -562,21 +568,26 @@ return true;
 
 return false;    
 }
-bool isstartroomplayable(int startfloor , int startroom ,const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], const int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR]){
+
+bool isstartroomplayable(int startfloor , int startroom ,const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], const int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
+{
     bool visited[NUM_FLOORS][ROOMS_PER_FLOOR];
     bool dooropen = false , liftopen = false , somethingopened = true;
-int count = 0;
-while(somethingopened){
-    somethingopened = false ;
-    count = markreachablerooms(startfloor , startroom , horizontalconn, dooropen , liftopen ,visited){
+    int count = 0;
+    while(somethingopened)
+    {
+        somethingopened = false ;
+        count = markreachablerooms(startfloor , startroom , horizontalconn, dooropen , liftopen ,visited);
         if(!dooropen && iteminmarkedroom(ENT_MASTER_KEY , visited , roomentities , entitycounts))
-        dooropen = somethingopened = true ;
-    bool card = iteminmarkedroom(ENT_EMERGENCY_CARD , visited , roomentities , entitycounts);
-    bool repair = iteminmarkedroom(ENT_FUSE , visited , roomentities , entitycounts) && iteminmarkedroom(ENT_CONTROL_PANEL, visited , roomentities , entitycounts) && iteminmarkedroom(ENT_LIFT_PASS, visited , roomentities , entitycounts);
-if(!liftopen && (card || repair))
-liftopen = somethingopened = true ;
+            dooropen = somethingopened = true ;
+
+        bool card = iteminmarkedroom(ENT_EMERGENCY_CARD , visited , roomentities , entitycounts);
+        bool repair = iteminmarkedroom(ENT_FUSE , visited , roomentities , entitycounts) && iteminmarkedroom(ENT_CONTROL_PANEL, visited , roomentities , entitycounts) && iteminmarkedroom(ENT_LIFT_PASS, visited , roomentities , entitycounts);
+
+        if(!liftopen && (card || repair))
+            liftopen = somethingopened = true ;
 
     }
-}
-return count == TOTAL_ROOMS;
+
+    return count == TOTAL_ROOMS;
 }

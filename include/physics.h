@@ -4,6 +4,7 @@
 #include "state.h"
 
 // Movement validation, connectivity & resource adjustments
+bool isvalidroom(int floor, int room);
 bool isdirectlyconnected(int fromf, int fromr, int tof, int tor,
                          const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1],
                          char& outconntype);
