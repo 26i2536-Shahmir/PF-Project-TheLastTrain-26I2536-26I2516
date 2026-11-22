@@ -4,6 +4,7 @@
 #include "state.h"
 
 // Building & Level Parsing using primitive parallel arrays
+const char* getroomname(int floor, int room);
 bool loadbuildingmap(const char* filename,
                      char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1],
                      char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],

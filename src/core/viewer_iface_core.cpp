@@ -46,7 +46,7 @@ void renderdashboard(int playerfloor, int playerroom, int energy, int time, int 
     cout << "-------------------------------------------\n";
 }
 
-void rendroomdetails(int floor, int room, const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR], int entitycount)
+void renderroomdetails(int floor, int room, const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int entitycount)
 {
     if(!isvalidroom(floor, room))
     {
@@ -73,10 +73,10 @@ void rendroomdetails(int floor, int room, const char roomentities[NUM_FLOORS][RO
 
 void renderasciibuilding(int playerfloor, int playerroom)
 {
-    ifstream file(BUILDING_FILE);
+    ifstream file("data/building.txt");
     if(!file.is_open())
     {
-        cout << "(map file " << BUILDING_FILE << " is not available)\n";
+        cout << "(map file data/building.txt is not available)\n";
         return; 
     }
 
