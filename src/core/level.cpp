@@ -9,7 +9,7 @@ using namespace std;
 
 const char* ROOM_NAMES[NUM_FLOORS][ROOMS_PER_FLOOR]=
 {
-    {"Entrance lobby", "Reception", "Waiting aread", "Utility room"},
+    {"Entrance lobby", "Reception", "Waiting area", "Utility room"},
     {"Lounge", "Archive", "Lab", "Meeting room"},
     {"Stair well annex", "Security westibule", "Animal room", "Control room"},
     {"First aid station", "Medical room", "Maintenance corridor", "Office"},
@@ -192,7 +192,7 @@ static bool readwalls(const char* line, const int labelcols[ROOMS_PER_FLOOR], ch
         }
         else
         {
-            bool goodwall = symbol == CONN_DOOR || CONN_WINDOW || CONN_LIFT1 || CONN_LOCKED_DOOR || CONN_SOLID_WALL;
+            bool goodwall = symbol == CONN_DOOR || symbol == CONN_WINDOW || symbol == CONN_LIFT1 || symbol == CONN_LOCKED_DOOR || symbol == CONN_SOLID_WALL;
 
             if(!goodwall || col >= labelcols[r+1])
                 return false;

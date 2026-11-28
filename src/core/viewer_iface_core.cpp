@@ -132,8 +132,8 @@ void renderobjectiveschecklist(const bool objectives[NUM_OBJECTIVES])
     printobjective(objectives[OBJ_TRAIN_KEY], "Take the Train Key(+10)");
     printobjective(objectives[OBJ_FUSE_INSTALLED], "Install the Fuse at the Control Panel, F3-R4(+20)");
     printobjective(objectives[OBJ_LIFT_PASS], "Collect the Lift Pass(+20)");
-    printobjective(objectives[OBJ_LIFT2_ACTIVE], "Lift 2 in normal operation(Fuse + Lift Pass)(+20)");
-    printobjective(objectives[OBJ_PASSENGER_RESCUED], "Rescuse the passenger in F4-R1(+100)");
+    printobjective(objectives[OBJ_LIFT2_ACTIVE], "Lift 2 in normal operation(Fuse + Lift Pass)");
+    printobjective(objectives[OBJ_PASSENGER_RESCUED], "Rescue the passenger in F4-R1(+100)");
     printobjective(objectives[OBJ_CAT_SECURED], "Secure the cat in F3-R3(+100)");
     printobjective(objectives[OBJ_TRAIN_PREPARED], "Prepare the train at F5-R2(+100)");
     printobjective(objectives[OBJ_MISSION_WON], "Full Mission Victory(+100)");

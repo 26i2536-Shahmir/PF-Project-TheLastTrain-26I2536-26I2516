@@ -12,7 +12,7 @@ const int MAX_TIME = 100;
 const int INITIAL_ENERGY = 100;
 const int INITIAL_TIME = 50;
 const int INITIAL_SCORE = 0;
-const int EMERGENCY_TRIPS_GRANTED = 2;
+const int EMERGENCY_TRIPS_GRANTED = 3;
 const int ENERGY_PACK_COUNT = 2; 
 
 // --- Inventory & Array Capacities ---

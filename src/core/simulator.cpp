@@ -93,13 +93,13 @@ bool handlemovecommand(int targetfloor, int targetroom, int& currentfloor, int& 
         if(way == CONN_SOLID_WALL)
             cout << "A solid wall blocks the way. There is no passage here. \n";
         else
-            cout << "There is no direct way from here to F" << targetfloor << "-R" << targetroom << ". Type 'exists' to see where you can go. \n";
+            cout << "There is no direct way from here to F" << targetfloor << "-R" << targetroom << ". Type 'exits' to see where you can go. \n";
         return false;
     }
 
     if(way == CONN_LIFT2 && !canuselift2(currentfloor, targetfloor, lift2operational, emergencytripsleft))
     {
-        cout << "Lift 2 is not working. Install the Fuse at the Control Panel and carry\n" << "the Lift Pass, or fine the Emergency Access Card for emergency trips.\n";
+        cout << "Lift 2 is not working. Install the Fuse at the Control Panel and carry\n" << "the Lift Pass, or find the Emergency Access Card for emergency trips.\n";
         return false;
     }
     if(!cantraverse(targetfloor, targetroom, way, inventory, inventorycount, emergencytripsleft, lift2operational))
@@ -111,7 +111,7 @@ bool handlemovecommand(int targetfloor, int targetroom, int& currentfloor, int& 
     //cost and message for door or staris
     int deltaenergy = COST_MOVE_ORDINARY_ENERGY;
     int deltatime = COST_MOVE_ORDINARY_TIME;
-    const char* how = "wall through the door";
+    const char* how = "walk through the door";
     if(way == CONN_WINDOW)
     {
         deltaenergy = COST_MOVE_WINDOW_ENERGY;
@@ -188,7 +188,7 @@ static bool cannotpickup(char symbol, const bool objectives[NUM_OBJECTIVES])
 {
     if(symbol == ENT_CAT)
     {
-        cout << "The can will not come by hand. Bring the Cat Carrier and type: use @ \n";
+        cout << "The cat will not come by hand. Bring the Cat Carrier and type: use @ \n";
     }
     else if(symbol == ENT_PASSENGER)
     {
@@ -204,7 +204,7 @@ static bool cannotpickup(char symbol, const bool objectives[NUM_OBJECTIVES])
     }
     else if(symbol == ENT_CABINET_TRAIN_KEY && !objectives[OBJ_CABINET_UNLOCKED])
     {
-        cout << "The cabinet is locked. Find the three clue digits, the type: unlock <code>\n";
+        cout << "The cabinet is locked. Find the three clue digits, then type: unlock <code>\n";
     }
     else
     {
@@ -325,7 +325,7 @@ bool handleusecommand(char itemsymbol, int currentfloor, int currentroom, int& e
         if(!installfusecontrolpanel(inventory, inventorycount, objectives, score))
             return false;
         points = SCORE_INSTALL_FUSE;
-        cout << "You insert the Fuse into the Control Pnael. It hums back to life!";
+        cout << "You insert the Fuse into the Control Panel. It hums back to life!";
     }
         else if(itemsymbol == ENT_MEDICAL_KIT)
         {
@@ -445,7 +445,7 @@ static void printhelp()
     cout << "  status    show the dashboard\n";
     cout << "  objectives show the mission checklist\n";
     cout << "  save / load    save or reload the game(./out/savegame.txt)\n";
-    cout << "  quit    save the game and leave (resume late)\n";
+    cout << "  quit    save the game and leave (resume later)\n";
     cout << "Item words: key pack toolkit fuse pass medkit card carrier token trainkey\n";
     cout << "Move costs: door/stairs -2 E  -1 T, window -3 E  -2 T, lift -4 E  -3T\n";
 }

@@ -324,10 +324,10 @@ void writegamesummaryreport(const char* filename, int score, int remainingenergy
     if(victory)
         file << "RESULT: VICTORY \n";
     else
-        file << "RESULT: DEFEAT";
+        file << "RESULT: DEFEAT\n";
 
     if(victory)
-        file << "REASON: passenger and cat rescued, train prepares and boarded\n";
+        file << "REASON: passenger and cat rescued, train prepared and boarded\n";
     else if(remainingenergy <= 0 && remainingtime <= 0) 
         file << "REASON: Energy and Time ran out \n";
     else if(remainingenergy <= 0)
@@ -360,7 +360,7 @@ void writegamesummaryreport(const char* filename, int score, int remainingenergy
 
     file << "\nSESSION AUDIT\n";
     file << "-------------\n";
-    file << "COMMANDS: " << auditcount << " (accepted" << auditaccepted << ", rejected " << auditrejected << ")\n";
+    file << "COMMANDS: " << auditcount << " (accepted " << auditaccepted << ", rejected " << auditrejected << ")\n";
     file << "Format: #turn command | result | Energy Time Score after the command \n";
     for(int i = 0; i < auditcount; i++)
         file << auditlines[i] << "\n";
