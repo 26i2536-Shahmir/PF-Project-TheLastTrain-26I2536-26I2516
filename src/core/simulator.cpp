@@ -409,4 +409,395 @@ bool handleunlockcabinetcommand(const char* code, int currentfloor, int currentr
 bool checkendconditions(int energy, int time, const bool objectives[NUM_OBJECTIVES])
 {
     if(objectives[OBJ_MISSION_WON] || objectives[OBJ_MISSIONS_FAILED])
+        return true;
+    return energy <= 0 || time <= 0;
+}
+
+//victory is checked first
+static void updatemissionstatus(int floor, int room, int energy, int time, int& score, const char inventory[MAX_INVENTORY_CAPACITY], int inventorycount, bool objectives[NUM_OBJECTIVES])
+{
+    objectives[OBJ_LIFT2_ACTIVE] = objectives[OBJ_FUSE_INSTALLED] && hasitem(inventory, inventorycount, ENT_LIFT_PASS);
+
+    bool attrain = (floor == TRAIN_FLOOR && room == TRAIN_ROOM);
+    bool alldone = objectives[OBJ_TRAIN_PREPARED] && objectives[OBJ_PASSENGER_RESCUED] && objectives[OBJ_CAT_SECURED];
+
+    if(!objectives[OBJ_MISSION_WON] && alldone && attrain)
+    {
+        objectives[OBJ_MISSION_WON] = true;
+        applyscoredelta(score, SCORE_MISSION_VICTORY);
+    }
+    if(!objectives[OBJ_MISSION_WON] && (energy <= 0 || time <= 0))
+    {
+        objectives[OBJ_MISSIONS_FAILED] = true;
+    }
+}
+
+static void printhelp()
+{
+    cout << "Commands:\n" << "  move <room>    go to a connected room, e.g: move F2-R1   (also: go)\n";
+    cout << "  inspect     search the room; reveals clue digits   (-1 E, -1 T)\n";
+    cout << "  collect <item>    pick up an item, e.g: collect <  or  collect key\n";
+    cout << "  use <item>    use a carried item, e.g: use *        (-1 E, -1 T)\n";
+    cout << "  unlock <code>    enter the cabinet code in F5-R1\n";
+    cout << "  exits    list the rooms you can reach from here\n";
+    cout << "  map    show the building map\n";
+    cout << "  status    show the dashboard\n";
+    cout << "  objectives show the mission checklist\n";
+    cout << "  save / load    save or reload the game(./out/savegame.txt)\n";
+    cout << "  quit    save the game and leave (resume late)\n";
+    cout << "Item words: key pack toolkit fuse pass medkit card carrier token trainkey\n";
+    cout << "Move costs: door/stairs -2 E  -1 T, window -3 E  -2 T, lift -4 E  -3T\n";
+}
+
+static void printexits(int floor, int room, const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], const char inventory[MAX_INVENTORY_CAPACITY], int inventorycount, int emergencytripsleft, bool lift2operational)
+{
+    cout << " Exits:\n";
+    for(int f=1; f <= NUM_FLOORS; f++)
+    {
+        for(int r=1; r <= ROOMS_PER_FLOOR; r++)
+        {
+            char way = CONN_NONE;
+            if(!isdirectlyconnected(floor, room, f, r, horizontalconn, way))
+                continue;
+
+            const char* via = "door";
+            if(way == CONN_WINDOW)
+                via = "window";
+            if(way == CONN_LOCKED_DOOR)
+                via = "locked door";
+            if(way == CONN_STAIRS)
+                via = "stairs";
+            if(way == CONN_LIFT1)
+                via = "Lift 1";
+            if(way == CONN_LIFT2)
+                via = "Lift 2";
+            cout << "  F" << f << "-R" << r << " " << getroomname(f,r) << " - " << via;
+
+            if(!cantraverse(f, r, way, inventory, inventorycount, emergencytripsleft, lift2operational))
+            {
+                if(way == CONN_LIFT2)
+                    cout << " (not working)";
+                else 
+                    cout << " (needs Master Key)";
+            }
+            cout << "\n";
+        }
+    }
+}
+
+static void showturnscreen(int floor, int room, int energy, int time, int score, const char inventory[MAX_INVENTORY_CAPACITY], int inventorycount, const bool objectives[NUM_OBJECTIVES], int emergencytripsleft, const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR -1], const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], const int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
+{
+    renderdashboard(floor, room, energy, time, score, inventory, inventorycount, emergencytripsleft);
+    renderroomdetails(floor, room, roomentities, entitycounts[floor - 1][room - 1]);
+    printexits(floor, room, roomentities, entitycounts[floor - 1][room - 1]);
+    printexits(floor, room, horizontalconn, inventory, inventorycount, emergencytripsleft, objectives[OBJ_LIFT2_ACTIVE]);
+}
+
+//result screen and writes game summary txt file
+static void finishgame(int energy, int time, int score, const bool objectives[NUM_OBJECTIVES])
+{
+    bool victory = objectives[OBJ_MISSION_WON];
+    clearscreen();
+    if(victory)
+    {
+        printheader("MISSION COMPLETE - THE LAST TRAIN DEPARTS");
+        cout << "Everyone is on board. Victory bonus: +" << SCORE_MISSION_VICTORY << " points\n";
+    }
+    else
+    {
+        printheader("MISSION FAILED");
+        if(energy <= 0)
+            cout << "You ran out of Energy.\n";
+        else
+            cout << "You ran out of Time.\n";
+    }
+
+    renderobjectiveschecklist(objectives);
+    cout << "Final score: " << score << " / " << MAX_SCORE << "  Energy: " << energy << "  Time: " << time << "\n";
+    cout << "Writing final report to " << SUMMARY_FILE << "\n";
+    writegamesummaryreport(SUMMARY_FILE, score, energy, time, objectives, victory);
+}
+
+// reads on line and returns false when input ends
+static bool readinputline(char line[MAX_LINE_LEN])
+{
+    line[0] = '\0';
+    if(cin.getline(line, MAX_LINE_LEN))
+    {
+        trimwhitespace(line);
+        return true;
+    }
+    if(cin.eof() || cin.bad())
+        return false;
+    cin.clear();
+    cin.ignore(100000, '\n');
+    line[0] = '\0';
+    cout << "That input is too long.\n";
+    return true;
+}
+
+// eg: collect key is split into command "collect" and argument "key"
+static void splitcommand(const char* line, char command [MAX_NAME_LEN], char argument[MAX_LINE_LEN])
+{
+    int i=0, length = 0;
+    while(line[i] = '\0' && line[i] != ' ' && line[i] != '\t')
+    {
+        if(length < MAX_NAME_LEN - 1) 
+            command[length++] = line[i];
+        i++;
+    }
+    command[length] = '\0';
+    copystring(argument, line+i, MAX_LINE_LEN);
+    trimwhitespace(argument);
+    tolowercase(command);
+}
+
+// ask until user types valid starting room
+static bool choosestartingroom(int& playerfloor, int& playerroom, const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], const int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
+{
+    char line[MAX_LINE_LEN];
+    renderasciibuilding(0, 0);
+    while(true)
+    {
+        cout << "\nChoose your starting room (for example F1-R1): ";
+        if(!readinputline(line))
+            return false;
+        
+        int floor = 0, room = 0;
+        if(!parseroomlabel(line, floor, room) || !isvalidroom(floor, room))
+        {
+            cout << "Please type a room between F1-R1 and F5-R4.\n";
+        }
+        else if(!validatestartingroom(floor, room, horizontalconn))
+        {
+            cout << "That room is cut off from the building (" << countreachablerooms(floor, room, horizontalconn) << "/" << TOTAL_ROOMS << " rooms reachable). Choose another.\n";
+        }
+        else if(!isstartroomplayable(floor, room, horizontalconn, roomentities, entitycounts))
+        {
+            cout << "You would be trapped there: the way out needs a key or a lift\n" << "that cannot be reached from that room. Choose another.\n";
+        }
+        else
+        {
+            playerfloor = floor;
+            playerroom = room;
+            return true;
+        }
+    }
+}
+
+static bool startsession(int& playerfloor, int& playerroom, int& energy, int& time, int& score, char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount, bool objectives[NUM_OBJECTIVES], int& emergencytripsleft, char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR -1], char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
+{
+    char line[MAX_LINE_LEN];
+    while(true)
+    {
+        cout << "\n 1. New game \n 2. Resume saved game\n 3. Quit\n Choose 1, 2 or 3: ";
+        if(!readinputline(line, "1"))
+        {
+            if(validatestartingroom(playerfloor, playerroom, horizontalconn) && isstartroomplayable(playerfloor, playerroom, horizontalconn, roomentities, entitycounts))
+            {
+                return true;
+            }
+            return choosestartingroom(playerfloor, playerroom, horizontalconn, roomentities, entitycounts);
+        }
+        else if(stringequals(line, "2"))
+        {
+            if(loadgamestatefromfile(SAVE_FILE, playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, roomentities, entitycounts))
+            {
+                cout << "Saved game loaded from " << SAVE_FILE << "\n";
+                return true;
+            }
+            cout << "No usable save file at " << SAVE_FILE << ". Start a new game instead.\n";
+        }
+        else if(stringequals(line, "3"))
+            return false;
+        else
+        {
+            cout << "Please type 1, 2 or 3. \n";
+        }
+    }
+}
+
+// run commands (move, inspect etc) function
+static bool rungameaction(const char* command, const char* argument, bool& accepted, int& playerfloor, int& playerroom, int& energy, int& time, int& score, char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount, bool objectives[NUM_OBJECTIVES], int& emergencytripsleft, char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
+{
+    accepted = false;
+    int& roomcount = entitycounts[playerfloor - 1][playerroom - 1]; //itemcount
+    char* roomlist = roomentities[playerfloor - 1][playerroom - 1]; // room's item
+
+    if(stringequals(command, "move") || stringequals(command, "go"))
+    {
+        int floor = 0, room = 0;
+        if(!parseroomlabel(argument, floor, room))
+        {
+            cout << "Type the room like this: move F2-R1\n";
+        }
+        else
+        {
+            accepted = handlemovecommand(floor, room, playerfloor, playerroom, energy, time, horizontalconn, inventory, inventorycount, emergencytripsleft, objectives[OBJ_LIFT2_ACTIVE]);
+        }
+    }
+    else if(stringequals(command, "inspect") || stringequals(command, "search"))
+    {
+        accepted = handleinspectcommand(playerfloor, playerroom, energy, time, roomentities, roomcount, objectives, score);
+    }
+    else if(stringequals(command, "collect") || stringequals(command, "take"))
+    {
+        char symbol = itemsymbolfromtext(argument);
+        accepted = handlecollectcommand(symbol, playerfloor, playerroom, energy, time, score, roomentities, roomcount, inventory, inventorycount, objectives);
+        if(accepted && symbol == ENT_EMERGENCY_CARD)
+        {
+            emergencytripsleft = EMERGENCY_TRIPS_GRANTED;
+            cout << "The card allows " << EMERGENCY_TRIPS_GRANTED << " emergerncy trips on Lift 2.\n";
+        }
+    }
+    else if(stringequals(command, "use"))
+    {
+        char symbol = itemsymbolfromtext(argument);
+        accepted = handleusecommand(symbol, playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives);
+        if(accepted && symbol == ENT_MEDICAL_KIT)
+        {
+            removeentityat(roomlist, roomcount, findentityindex(roomlist, roomcount, ENT_PASSENGER));
+        }
+        if(accepted && symbol == ENT_CAT_CARRIER)
+        {
+            removeentityat(roomlist, roomcount, findentityindex(roomlist, roomcount, ENT_CAT));
+        }
+    }
+    else if(stringequals(command, "unlock"))
+    {
+        accepted = handleunlockcabinetcommand(argument, playerfloor, playerroom, objectives, score, roomentities, roomcount);
+        if(accepted)
+        {
+            applyresourcedelta(energy, time, COST_ITEM_USE_ENERGY, COST_ITEM_USE_TIME);
+            printcost(COST_ITEM_USE_ENERGY, COST_ITEM_USE_TIME);
+        }
+    }
+    else
+        return false;
+
+    return true;
+}
+
+void runsimulation(int& playerfloor, int& playerroom, int& energy, int& time, int& score, char inventory[MAX_INVENTORY_CAPACITY], int& objectives[NUM_OBJECTIVES], int& emergencytripsleft, char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
+{
+    cout << "Rescue the passenger and the cat. Find the Train key and board the\n " << "train at F5-R2 before your Energy or Time reaches 0.\n";
+
+    // menu
+    if(!startsession(playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, horizontalconn, roomentities, entitycounts))
+    {
+        cout << "Goodbye.\n";
+        return;
+    }
+    cout << "Reachability check from F" << playerfloor << "-R" << playerroom << ": " << countreachablerooms(playerfloor, playerroom, horizontalconn) << "/" << TOTAL_ROOMS << " rooms reachable.\n";
+    cout << "Type 'help' to see the commands.\n";
+
+    char line[MAX_LINE_LEN], command[MAX_NAME_LEN], argument[MAX_LINE_LEN];
+    int turn = 0;
+    bool running = true;
+
+    // state file could start with 0 E or T
+    updatemissionstatus(playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives);
+    if(checkendconditions(energy, time, objectives))
+    {
+        finishgame(energy, time, score, objectives);
+        running = false;
+    }
+    else
+    {
+        showturnscreen(playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, horizontalconn, roomentities, entitycounts);
+    }
+
+    //one command per round
+    while(running)
+    {
+        cout << "\n";
+        bool inputok = readinputline(line);
+        splitcommand(line, command, argument);
+
+        if(!inputok || stringequals(command, "quit") || stringequals(command, "exit"))
+        {
+            // saves game when leaving
+            if(savegamestatetofile(SAVE_FILE, playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, roomentities, entitycounts))
+            {
+                cout << "Game paused and saved to " << SAVE_FILE << ". Goodbye.\n";
+            }
+            else
+            {
+                cout << "Could not save to " << SAVE_FILE << " (does the 'out' folder exist?). Goodbye.\n";
+            }
+            running = false;
+        }
+        else if(command[0] == '\0')
+        {
+            //empty line
+        }
+        else if(stringequals(command, "help"))
+        {
+            printhelp();
+        }
+        else if(stringequals(command, "map"))
+        {
+            renderasciibuilding(playerfloor, playerroom);
+        }
+        else if(stringequals(command, "status"))
+        {
+            renderdashboard(playerfloor, playerroom, energy, time, score, inventory, inventorycount, emergencytripsleft);
+        }
+        else if(stringequals(command, "exits") || stringequals(command, "look"))
+        {
+            renderroomdetails(playerfloor, playerroom, roomentities, entitycounts[playerfloor - 1][playerroom - 1]);
+            printexits(playerfloor, playerroom, horizontalconn, inventory, inventorycount, emergencytripsleft, objectives[OBJ_LIFT2_ACTIVE]);
+        }
+        else if(stringequals(command, "objectives"))
+        {
+            renderobjectiveschecklist(objectives);
+        }
+        else if(stringequals(command, "save"))
+        {
+            if(savegamestatetofile(SAVE_FILE, playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, roomentities, entitycounts))
+            {
+                cout << "Game saved to " << SAVE_FILE << "\n";
+            }
+            else
+            {
+                cout << "Could not save to " << SAVE_FILE << " (does the 'out' folder exist?)\n";
+            }
+        }
+        else if(stringequals(command, "load"))
+        {
+            if(savegamestatetofile(SAVE_FILE, playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, roomentities, entitycounts))
+            {
+                cout << "Saved game loaded. \n";
+                showturnscreen(playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, horizontalconn, roomentities, entitycouts);
+            }
+            else
+            {
+                cout << "No usable save file at " << SAVE_FILE << ". Nothing changed. \n";
+            }
+        }
+        else
+        {
+            bool accepted = false;
+            if(!rungameaction(command, argument, accepted, playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, horizontalconn, roomentities, entitycounts))
+            {
+                cout << "Unknown command. Type 'help' to see the commands.\n";
+                continue;
+            }
+            turn ++;
+            updatemissionstatus(playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives);
+            recordauditentry(turn, line, accepted, energy, time, score);
+
+            if(checkendconditions(energy, time, objectives))
+            {
+                finishgame(energy, time, score, objectives);
+                running = false;
+
+            }
+            else if(accepted)
+            {
+                showturnscreen(playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, horizontalconn, roomentities, entitycounts);
+            }
+        }
+    }
+    clearauditlog(); //frees audit memory
 }
