@@ -49,7 +49,7 @@ const char* getroomname(int floor, int room)
 
 static bool isknownentity(char symbol)
 {
-    return !stringequals(getentityname(symbol), "unknown");
+    return !stringequals(getentityname(symbol), "Unknown");
 }
 
 bool parseroomlabel(const char* text, int& floor, int& room)
@@ -189,13 +189,13 @@ static bool readwalls(const char* line, const int labelcols[ROOMS_PER_FLOOR], ch
         {
             if(symbol != '|')
                 return false;
-            else
-            {
-                bool goodwall = symbol == CONN_DOOR || CONN_WINDOW || CONN_LIFT1 || CONN_LOCKED_DOOR || CONN_SOLID_WALL;
+        }
+        else
+        {
+            bool goodwall = symbol == CONN_DOOR || CONN_WINDOW || CONN_LIFT1 || CONN_LOCKED_DOOR || CONN_SOLID_WALL;
 
-                if(!goodwall || col >= labelcols[r+1])
-                    return false;
-            }
+            if(!goodwall || col >= labelcols[r+1])
+                return false;
         }
         walls[r] = symbol;
         wallcols[r] = col;
@@ -388,7 +388,7 @@ static bool readclues(const char* value, bool objectives[NUM_OBJECTIVES])
 }
 
 static bool readinventory(const char* value , char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount){
-    if (stringequals(value , "NONE "))
+    if (stringequals(value , "NONE"))
         return true;
     for(int i = 0; value[i] != '\0'; i++){
         char c = value[i];
@@ -427,7 +427,7 @@ static bool usesetting(const char* key, const char* value, int& playerfloor, int
         return checkmaximum(key, value, MAX_TIME);
     if(stringequals(key, "INITIAL_INVENTORY"))
         return readinventory(value, inventory, *inventorycount);
-    if(stringequals(key, "CLUE_COLLECTED"))
+    if(stringequals(key, "CLUES_COLLECTED"))
         return readclues(value, objectives);
     if(stringequals(key, "PASSENGER_RESCUED"))
         return readyesno(value, objectives[OBJ_PASSENGER_RESCUED]);

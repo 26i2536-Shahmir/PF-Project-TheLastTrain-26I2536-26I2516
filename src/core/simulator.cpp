@@ -31,7 +31,7 @@ static int findentityindex(const char entities[MAX_ENTITIES_PER_ROOM], int entit
     for(int i = 0; i < entitycount && i < MAX_ENTITIES_PER_ROOM; i++)
     {
         if(entities[i] == symbol)
-            return 1;
+            return i;
     }
     return -1;
 }
@@ -312,7 +312,7 @@ static bool canusehere(bool carried, bool rightroom, bool alreadydone, const cha
     return true;
 }
 
-bool handleusecomannd(char itemsymbol, int currentfloor, int currentroom, int& energy, int& time, int& score, char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount, bool objectives[NUM_OBJECTIVES])
+bool handleusecommand(char itemsymbol, int currentfloor, int currentroom, int& energy, int& time, int& score, char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount, bool objectives[NUM_OBJECTIVES])
 {
     bool carried = hasitem(inventory, inventorycount, itemsymbol);
     int points = 0;
@@ -332,7 +332,6 @@ bool handleusecomannd(char itemsymbol, int currentfloor, int currentroom, int& e
             bool here = (currentfloor == PASSENGER_FLOOR && currentroom == PASSENGER_ROOM);
             if(!canusehere(carried, here, objectives[OBJ_PASSENGER_RESCUED], "Medical Kit", "the First Aid Station (F4-R1)"))
                 return false;
-            removeitem(inventory, inventorycount, ENT_MEDICAL_KIT);
             removeitem(inventory, inventorycount, ENT_MEDICAL_KIT);
             objectives[OBJ_PASSENGER_RESCUED] = true;
             points = SCORE_RESCUE_PASSENGER;
@@ -551,6 +550,7 @@ static void splitcommand(const char* line, char command [MAX_NAME_LEN], char arg
     copystring(argument, line+i, MAX_LINE_LEN);
     trimwhitespace(argument);
     tolowercase(command);
+    tolowercase(argument);
 }
 
 // ask until user types valid starting room
@@ -593,6 +593,8 @@ static bool startsession(int& playerfloor, int& playerroom, int& energy, int& ti
     {
         cout << "\n 1. New game \n 2. Resume saved game\n 3. Quit\n Choose 1, 2 or 3: ";
         if(!readinputline(line))
+            return false;
+        if(stringequals(line, "1"))
         {
             if(validatestartingroom(playerfloor, playerroom, horizontalconn) && isstartroomplayable(playerfloor, playerroom, horizontalconn, roomentities, entitycounts))
             {
@@ -711,7 +713,7 @@ void runsimulation(int& playerfloor, int& playerroom, int& energy, int& time, in
     //one command per round
     while(running)
     {
-        cout << "\n";
+        cout << "\n>";
         bool inputok = readinputline(line);
         splitcommand(line, command, argument);
 
@@ -766,7 +768,7 @@ void runsimulation(int& playerfloor, int& playerroom, int& energy, int& time, in
         }
         else if(stringequals(command, "load"))
         {
-            if(savegamestatetofile(SAVE_FILE, playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, roomentities, entitycounts))
+            if(loadgamestatefromfile(SAVE_FILE, playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, roomentities, entitycounts))
             {
                 cout << "Saved game loaded. \n";
                 showturnscreen(playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, horizontalconn, roomentities, entitycounts);
