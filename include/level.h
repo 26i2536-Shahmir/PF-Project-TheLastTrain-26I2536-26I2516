@@ -20,5 +20,8 @@ bool validatestartingroom(int startfloor, int startroom,
                           const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1]);
 
 const char* getentityname(char entitysymbol);
+bool parseroomlabel(const char* text, int& floor, int& room);
+int countreachablerooms(int startfloor, int startroom, const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1]);
+bool isstartroomplayable(int startfloor, int startroom, const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], const int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR]);
 
 #endif // LEVEL_H

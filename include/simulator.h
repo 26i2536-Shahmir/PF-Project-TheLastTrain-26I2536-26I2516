@@ -4,44 +4,44 @@
 #include "state.h"
 
 // Lifecycle controllers using primitive variables
-void runSimulation(int& playerFloor, int& playerRoom,
+void runsimulation(int& playerfloor, int& playerroom,
                    int& energy, int& time, int& score,
-                   char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
-                   bool objectives[NUM_OBJECTIVES], int& emergencyTripsLeft,
-                   char horizontalConn[NUM_FLOORS][ROOMS_PER_FLOOR - 1],
-                   char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
-                   int entityCounts[NUM_FLOORS][ROOMS_PER_FLOOR]);
+                   char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount,
+                   bool objectives[NUM_OBJECTIVES], int& emergencytripsleft,
+                   char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1],
+                   char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+                   int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR]);
 
-bool handleMoveCommand(int targetFloor, int targetRoom,
-                       int& currentFloor, int& currentRoom,
+bool handlemovecommand(int targetfloor, int targetroom,
+                       int& currentfloor, int& currentroom,
                        int& energy, int& time,
-                       const char horizontalConn[NUM_FLOORS][ROOMS_PER_FLOOR - 1],
-                       const char inventory[MAX_INVENTORY_CAPACITY], int inventoryCount,
-                       int& emergencyTripsLeft, bool lift2Operational);
+                       const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1],
+                       const char inventory[MAX_INVENTORY_CAPACITY], int inventorycount,
+                       int& emergencytripsleft, bool lift2operational);
 
-bool handleInspectCommand(int currentFloor, int currentRoom,
+bool handleinspectcommand(int currentfloor, int currentroom,
                           int& energy, int& time,
-                          const char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
-                          int entityCount,
+                          const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+                          int entitycount,
                           bool objectives[NUM_OBJECTIVES], int& score);
 
-bool handleCollectCommand(char itemSymbol, int currentFloor, int currentRoom,
+bool handlecollectcommand(char itemsymbol, int currentfloor, int currentroom,
                           int& energy, int& time, int& score,
-                          char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
-                          int& entityCount,
-                          char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
+                          char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+                          int& entitycount,
+                          char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount,
                           bool objectives[NUM_OBJECTIVES]);
 
-bool handleUseCommand(char itemSymbol, int currentFloor, int currentRoom,
+bool handleusecommand(char itemsymbol, int currentfloor, int currentroom,
                       int& energy, int& time, int& score,
-                      char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
+                      char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount,
                       bool objectives[NUM_OBJECTIVES]);
 
-bool handleUnlockCabinetCommand(const char* code, int currentFloor, int currentRoom,
+bool handleunlockcabinetcommand(const char* code, int currentfloor, int currentroom,
                                 bool objectives[NUM_OBJECTIVES], int& score,
-                                char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
-                                int& entityCount);
+                                char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+                                int& entitycount);
 
-bool checkEndConditions(int energy, int time, const bool objectives[NUM_OBJECTIVES]);
+bool checkendconditions(int energy, int time, const bool objectives[NUM_OBJECTIVES]);
 
 #endif // SIMULATOR_H

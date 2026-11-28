@@ -1,15 +1,17 @@
 #include "simulator.h"
 #include "physics.h"
+#include "level.h"
 #include "switches.h"
 #include "logger.h"
 #include "viewer_iface.h"
 #include "util.h"
-
+#include <iostream>
+using namespace std;
 // Modular simulation loop using primitive variables
 
 const int ITEM_WORD_COUNT = 16;
 const char* ITEM_WORDS[ITEM_WORD_COUNT] = {"key", "masterkey", "pack", "energy", "toolkit", "fuse", "pass", "liftpass", "medkit", "kit", "card", "trainkey", "carrier", "token", "cat", "passenger"};
-const char ITEM_SYMBOLS[ITEM_WORD_COUNT] = {ENT_MASTER_KEY, ENT_MASTER_KEY, ENT_ENERGY_PACK, ENT_ENERGY_PACK, ENT_ENERGY_PACK, ENT_EMERGENCY_TOOLKIT, ENT_FUSE, ENT_LIFT_PASS, ENT_LIFT_PASS, ENT_MEDICAL_KIT, ENT_MEDICAL_KIT, ENT_EMERGENCY_CARD, ENT_CABINET_TRAIN_KEY, ENT_CAT_CARRIER, ENT_OBSERVATION_TOKEN, ENT_CAT, ENT_PASSENGER};
+const char ITEM_SYMBOLS[ITEM_WORD_COUNT] = {ENT_MASTER_KEY, ENT_MASTER_KEY, ENT_ENERGY_PACK, ENT_ENERGY_PACK, ENT_EMERGENCY_TOOLKIT, ENT_FUSE, ENT_LIFT_PASS, ENT_LIFT_PASS, ENT_MEDICAL_KIT, ENT_MEDICAL_KIT, ENT_EMERGENCY_CARD, ENT_CABINET_TRAIN_KEY, ENT_CAT_CARRIER, ENT_OBSERVATION_TOKEN, ENT_CAT, ENT_PASSENGER};
 
 static void printcost(int deltaenergy, int deltatime)
 {
@@ -240,7 +242,7 @@ bool handlecollectcommand(char itemsymbol, int currentfloor, int currentroom, in
         removeentityat(entities, entitycount, index);
         applyresourcedelta(energy, time, deltaenergy, deltatime);
         cout << "You use the " << getentityname(itemsymbol) << " immediately.";
-        printcout(deltaenergy, deltatime);
+        printcost(deltaenergy, deltatime);
         return true;
     }
     if(!additem(inventory, inventorycount, itemsymbol))
@@ -280,7 +282,7 @@ bool handlecollectcommand(char itemsymbol, int currentfloor, int currentroom, in
     {
         objectives[OBJ_CAT_CARRIER] = true;
     }
-    applyresourcedelta(score, points);
+    applyscoredelta(score, points);
 
     cout << "You pick up the " << name << ".";
     if(points > 0)
@@ -304,7 +306,7 @@ static bool canusehere(bool carried, bool rightroom, bool alreadydone, const cha
     }
     if(!rightroom)
     {
-        cout << "The " << item " must be used in " << place << ".\n";
+        cout << "The " << item << " must be used in " << place << ".\n";
         return false;
     }
     return true;
@@ -317,7 +319,7 @@ bool handleusecomannd(char itemsymbol, int currentfloor, int currentroom, int& e
 
     if(itemsymbol == ENT_FUSE)
     {
-        bool here = (currentfloor == panel_floor && currentroom == panel_room);
+        bool here = (currentfloor == PANEL_FLOOR && currentroom == PANEL_ROOM);
         if(!canusehere(carried, here, objectives[OBJ_FUSE_INSTALLED], "Fuse", "the Control Room (F3-R4)"))
             return false;
         if(!installfusecontrolpanel(inventory, inventorycount, objectives, score))
@@ -332,9 +334,9 @@ bool handleusecomannd(char itemsymbol, int currentfloor, int currentroom, int& e
                 return false;
             removeitem(inventory, inventorycount, ENT_MEDICAL_KIT);
             removeitem(inventory, inventorycount, ENT_MEDICAL_KIT);
-            objectives[OBJ_PASSENGER_RESCUSED] = true;
-            points = SCORE_RESCURE_PASSENGER;
-            applyresourcedelta(score, points);
+            objectives[OBJ_PASSENGER_RESCUED] = true;
+            points = SCORE_RESCUE_PASSENGER;
+            applyscoredelta(score, points);
             cout << "You treat the injured passenger. The passenger is rescued!";
         }
         else if(itemsymbol == ENT_CAT_CARRIER)
@@ -408,7 +410,7 @@ bool handleunlockcabinetcommand(const char* code, int currentfloor, int currentr
 
 bool checkendconditions(int energy, int time, const bool objectives[NUM_OBJECTIVES])
 {
-    if(objectives[OBJ_MISSION_WON] || objectives[OBJ_MISSIONS_FAILED])
+    if(objectives[OBJ_MISSION_WON] || objectives[OBJ_MISSION_FAILED])
         return true;
     return energy <= 0 || time <= 0;
 }
@@ -428,7 +430,7 @@ static void updatemissionstatus(int floor, int room, int energy, int time, int& 
     }
     if(!objectives[OBJ_MISSION_WON] && (energy <= 0 || time <= 0))
     {
-        objectives[OBJ_MISSIONS_FAILED] = true;
+        objectives[OBJ_MISSION_FAILED] = true;
     }
 }
 
@@ -489,7 +491,6 @@ static void showturnscreen(int floor, int room, int energy, int time, int score,
 {
     renderdashboard(floor, room, energy, time, score, inventory, inventorycount, emergencytripsleft);
     renderroomdetails(floor, room, roomentities, entitycounts[floor - 1][room - 1]);
-    printexits(floor, room, roomentities, entitycounts[floor - 1][room - 1]);
     printexits(floor, room, horizontalconn, inventory, inventorycount, emergencytripsleft, objectives[OBJ_LIFT2_ACTIVE]);
 }
 
@@ -540,7 +541,7 @@ static bool readinputline(char line[MAX_LINE_LEN])
 static void splitcommand(const char* line, char command [MAX_NAME_LEN], char argument[MAX_LINE_LEN])
 {
     int i=0, length = 0;
-    while(line[i] = '\0' && line[i] != ' ' && line[i] != '\t')
+    while(line[i] != '\0' && line[i] != ' ' && line[i] != '\t')
     {
         if(length < MAX_NAME_LEN - 1) 
             command[length++] = line[i];
@@ -591,7 +592,7 @@ static bool startsession(int& playerfloor, int& playerroom, int& energy, int& ti
     while(true)
     {
         cout << "\n 1. New game \n 2. Resume saved game\n 3. Quit\n Choose 1, 2 or 3: ";
-        if(!readinputline(line, "1"))
+        if(!readinputline(line))
         {
             if(validatestartingroom(playerfloor, playerroom, horizontalconn) && isstartroomplayable(playerfloor, playerroom, horizontalconn, roomentities, entitycounts))
             {
@@ -678,7 +679,7 @@ static bool rungameaction(const char* command, const char* argument, bool& accep
     return true;
 }
 
-void runsimulation(int& playerfloor, int& playerroom, int& energy, int& time, int& score, char inventory[MAX_INVENTORY_CAPACITY], int& objectives[NUM_OBJECTIVES], int& emergencytripsleft, char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
+void runsimulation(int& playerfloor, int& playerroom, int& energy, int& time, int& score, char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount, bool objectives[NUM_OBJECTIVES], int& emergencytripsleft, char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
 {
     cout << "Rescue the passenger and the cat. Find the Train key and board the\n " << "train at F5-R2 before your Energy or Time reaches 0.\n";
 
@@ -768,7 +769,7 @@ void runsimulation(int& playerfloor, int& playerroom, int& energy, int& time, in
             if(savegamestatetofile(SAVE_FILE, playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, roomentities, entitycounts))
             {
                 cout << "Saved game loaded. \n";
-                showturnscreen(playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, horizontalconn, roomentities, entitycouts);
+                showturnscreen(playerfloor, playerroom, energy, time, score, inventory, inventorycount, objectives, emergencytripsleft, horizontalconn, roomentities, entitycounts);
             }
             else
             {

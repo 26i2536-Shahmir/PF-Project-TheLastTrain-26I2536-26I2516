@@ -58,4 +58,17 @@ const int SCORE_PREPARE_TRAIN       = 100;
 const int SCORE_MISSION_VICTORY     = 100;
 const int MAX_SCORE                 = 520;
 
+const int PANEL_FLOOR     = 3;  
+const int PANEL_ROOM      = 4;
+const int CAT_FLOOR       = 3;  
+const int CAT_ROOM        = 3;
+const int PASSENGER_FLOOR = 4;  
+const int PASSENGER_ROOM  = 1;
+const int TRAIN_FLOOR     = 5;  
+const int TRAIN_ROOM      = 2;
+
+// paths
+const char BUILDING_FILE[] = "./data/building.txt";
+const char SAVE_FILE[]     = "./out/savegame.txt";
+const char SUMMARY_FILE[]  = "./out/game_summary.txt";
 #endif // CONFIG_H

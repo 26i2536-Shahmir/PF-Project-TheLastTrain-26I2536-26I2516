@@ -10,5 +10,6 @@ void printheader(const char* title);
 void clearscreen();
 void copystring(char* dest, const char* src, int destsize);
 bool parseint(const char* text, int& value);
+void tolowercase(char* str);
 
 #endif // UTIL_H
