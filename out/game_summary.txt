@@ -1,0 +1,76 @@
+THE LAST TRAIN - GAME SUMMARY 
+=============================
+RESULT: VICTORY 
+REASON: passenger and cat rescued, train prepared and boarded
+FINAL_SCORE: 520 / 520
+REMAINING_ENERGY: 23 / 100
+REMAINING_TIME: 3 / 100
+
+ OBJECTIVE CHECKLIST
+-------------------
+[X] Master Key Collected (+10)
+[X] Clue digit 4 found (+10)
+[X] Clue digit 2 found (+10)
+[X] Clue digit 7 found (+10)
+[X] Cabinet unlocked (code 427) (+30)
+[X] Train Key acquired (+10)
+[X] Passenger rescued (F4-R1) (+100)
+[X] Cat secured (F3-R3) (+100)
+[X] Fuse installed at panel (F3-R4) (+20)
+[X] Lift Pass collected (F3-R4) (+20)
+[X] Train prepared and boarded (F5-R2) (+100)
+[X] Full Mission Victory Bonus (+100)
+CHECKLIST_TOTAL: 520
+
+SESSION AUDIT
+-------------
+COMMANDS: 47 (accepted 47, rejected 0)
+Format: #turn command | result | Energy Time Score after the command 
+#1 collect % | OK | E=99 T=49 S=0
+#2 collect $ | OK | E=98 T=48 S=0
+#3 move F4-R1 | OK | E=95 T=46 S=0
+#4 use % | OK | E=94 T=45 S=100
+#5 move F5-R1 | OK | E=92 T=44 S=100
+#6 move F5-R2 | OK | E=90 T=43 S=100
+#7 move F5-R3 | OK | E=88 T=42 S=100
+#8 collect @ | OK | E=87 T=41 S=100
+#9 move F5-R4 | OK | E=84 T=39 S=100
+#10 collect & | OK | E=84 T=54 S=100
+#11 move F2-R4 | OK | E=80 T=51 S=100
+#12 move F2-R3 | OK | E=78 T=50 S=100
+#13 move F1-R2 | OK | E=74 T=47 S=100
+#14 collect < | OK | E=73 T=46 S=110
+#15 move F1-R1 | OK | E=70 T=44 S=110
+#16 move F2-R1 | OK | E=68 T=43 S=110
+#17 move F3-R1 | OK | E=66 T=42 S=110
+#18 move F3-R2 | OK | E=64 T=41 S=110
+#19 inspect | OK | E=63 T=40 S=120
+#20 collect * | OK | E=62 T=39 S=120
+#21 move F3-R3 | OK | E=59 T=37 S=120
+#22 move F3-R4 | OK | E=57 T=36 S=120
+#23 collect ( | OK | E=56 T=35 S=140
+#24 use * | OK | E=55 T=34 S=160
+#25 move F3-R3 | OK | E=53 T=33 S=160
+#26 use @ | OK | E=52 T=32 S=260
+#27 move F3-R2 | OK | E=49 T=30 S=260
+#28 move F3-R1 | OK | E=47 T=29 S=260
+#29 move F2-R1 | OK | E=45 T=28 S=260
+#30 move F1-R1 | OK | E=43 T=27 S=260
+#31 move F1-R2 | OK | E=40 T=25 S=260
+#32 move F2-R3 | OK | E=36 T=22 S=260
+#33 collect \ | OK | E=51 T=22 S=260
+#34 move F2-R4 | OK | E=49 T=21 S=260
+#35 move F4-R4 | OK | E=45 T=18 S=260
+#36 move F4-R3 | OK | E=43 T=17 S=260
+#37 inspect | OK | E=42 T=16 S=270
+#38 move F4-R4 | OK | E=40 T=15 S=270
+#39 move F5-R4 | OK | E=36 T=12 S=270
+#40 move F5-R3 | OK | E=33 T=10 S=270
+#41 move F5-R2 | OK | E=31 T=9 S=270
+#42 move F5-R1 | OK | E=29 T=8 S=270
+#43 inspect | OK | E=28 T=7 S=280
+#44 unlock 427 | OK | E=27 T=6 S=310
+#45 collect ^ | OK | E=26 T=5 S=320
+#46 move F5-R2 | OK | E=24 T=4 S=320
+#47 use ^ | OK | E=23 T=3 S=520
+END OF SUMMARY 
