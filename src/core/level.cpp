@@ -29,6 +29,7 @@ const char* ITEM_NAME[ITEM_COUNT] =
      "Injured passenger", "Medical kit", "Emergency access card", "Clue digit 2", "Clue digigt 7", "Cabinet/Train key", "Cat carrier", "Observation token"
 };
 
+// checks for item's symbol and returns item name
 const char* getentityname(char entitysymbol)
 {
     for(int i=0; i < ITEM_COUNT; i++)
@@ -39,19 +40,22 @@ const char* getentityname(char entitysymbol)
     return "Unknown";
 }
 
+// checks floor and room number and returns the room name
 const char* getroomname(int floor, int room)
 {
-    if(!isvalidroom(floor, room))
+    if(!isvalidroom(floor, room)) 
         return "Unknown room";
 
     return ROOM_NAMES[floor - 1][room - 1];
 }
 
+// checks for unknown symbol/item
 static bool isknownentity(char symbol)
 {
     return !stringequals(getentityname(symbol), "Unknown");
 }
 
+// only counts the floor and room number (if F3-R2 so only counts 3 and 2)
 bool parseroomlabel(const char* text, int& floor, int& room)
 {
     if(text == nullptr)
@@ -81,8 +85,7 @@ bool parseroomlabel(const char* text, int& floor, int& room)
     return true;
 }
 
-// Reading file into Dynamic Memory:
-
+// Reading file into Dynamic Memory
 static int countlines(const char* filename)
 {
     ifstream file(filename);
@@ -100,6 +103,8 @@ static int countlines(const char* filename)
     return count;
 }
 
+// takes file and line count and checks every line
+// utilizing dynamic memory and double pointer ifykyk
 static char** readalllines(const char* filename, int linecount)
 {
     ifstream file(filename);
@@ -121,6 +126,7 @@ static char** readalllines(const char* filename, int linecount)
     return lines;
 }
 
+// freeing the dynamic memory
 static void freealllines(char** lines, int linecount)
 {
     for(int i=0; i<linecount; i++)
@@ -132,6 +138,7 @@ static void freealllines(char** lines, int linecount)
 
 const int LABEL_LEN = 5;
 
+// makes a card and checks every room of any floor
 static int findlabel(const char* line, int floor, int room)
 {
     char label[6] = {'F', char('0' + floor), '-', 'R', char('0' + room), '\0'};
@@ -149,6 +156,7 @@ static int findlabel(const char* line, int floor, int room)
     return -1;
 }
 
+// checks which floor lies on which line number
 static int findfloorline(char** lines, int linecount, int floor, int labelcols[ROOMS_PER_FLOOR])
 {
     for(int i=0; i<linecount; i++)
@@ -168,6 +176,7 @@ static int findfloorline(char** lines, int linecount, int floor, int labelcols[R
     return -1;
 }
 
+// counts walls and checks whether theres Lift 1 in between the rooms 
 static bool readwalls(const char* line, const int labelcols[ROOMS_PER_FLOOR], char walls[ROOMS_PER_FLOOR], int wallcols[ROOMS_PER_FLOOR])
 {
     for(int r=0; r<ROOMS_PER_FLOOR; r++)
@@ -203,6 +212,7 @@ static bool readwalls(const char* line, const int labelcols[ROOMS_PER_FLOOR], ch
     return true;
 }
 
+// checks what items or entities are in a room
 static bool readroomitems(const char* itemline, int firstcol, int lastcol, int f, int r, char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
 {
     int length = stringlength(itemline);
@@ -213,7 +223,7 @@ static bool readroomitems(const char* itemline, int firstcol, int lastcol, int f
             continue;
         if(!isknownentity(symbol))
         {
-            cerr << "Map error: Unknown symbol" << symbol << " in F" << (f+1) << "-R" << (r+1) << "\n"; // For errors and warnings.
+            cerr << "Map error: Unknown symbol" << symbol << " in F" << (f+1) << "-R" << (r+1) << "\n"; // For errors and warnings
             return false;
         }
 
@@ -237,6 +247,7 @@ static bool readroomitems(const char* itemline, int firstcol, int lastcol, int f
     return true;
 }
 
+// checks for item line, whether the floor exists
 static bool readfloor(char** lines, int linecount, int floor, char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
 {
     int labelcols[ROOMS_PER_FLOOR];
@@ -281,6 +292,7 @@ static bool readfloor(char** lines, int linecount, int floor, char horizontalcon
     return true;
 }
 
+// reads building.txt into dynamic memory floor by floor
 bool loadbuildingmap(const char* filename, char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
 {
     for(int f=0; f<NUM_FLOORS; f++)
@@ -322,6 +334,7 @@ bool loadbuildingmap(const char* filename, char horizontalconn[NUM_FLOORS][ROOMS
     return ok;
 }
 
+// separates command with item/entity (eg: collect masterkey --> command: "collect", item: "masterkey")
 static bool splitkeyvalue(const char* line, char key[MAX_LINE_LEN], char value[MAX_LINE_LEN])
 {
     int colon = 0;
@@ -340,7 +353,7 @@ static bool splitkeyvalue(const char* line, char key[MAX_LINE_LEN], char value[M
     return key[0] != '\0';
 }
 
-
+// reads whether an objective is completed or not
 static bool readyesno(const char* value, bool& answer)
 {
     if(stringequals(value, "YES"))
@@ -356,6 +369,7 @@ static bool readyesno(const char* value, bool& answer)
     return false;
 }
 
+// gives warning when theres a conflict between initialstate.txt and config.h
 static bool checkmaximum(const char* key, const char* value, int gamemaximum)
 {
     int filemaximum = 0;
@@ -387,12 +401,13 @@ static bool readclues(const char* value, bool objectives[NUM_OBJECTIVES])
     return true  ;
 }
 
+// reads initial inventory from initialstate.txt and puts those items into inventory
 static bool readinventory(const char* value , char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount){
     if (stringequals(value , "NONE"))
         return true;
     for(int i = 0; value[i] != '\0'; i++){
         char c = value[i];
-        if(c == ' '|| c== ',')
+        if(c == ' '|| c== ',') 
             continue;
     if(!isknownentity(c)|| !additem(inventory, inventorycount, c ))
         return false;
@@ -400,6 +415,7 @@ static bool readinventory(const char* value , char inventory[MAX_INVENTORY_CAPAC
     return true;
 }
 
+// checks which key it is and stores the value in the right variable
 static bool usesetting(const char* key, const char* value, int& playerfloor, int* playerroom, int* energy, int* time, int* score, char inventory[MAX_INVENTORY_CAPACITY], int* inventorycount, bool objectives[NUM_OBJECTIVES])
 {
     bool notused = false;
@@ -506,6 +522,8 @@ bool loadinitialstate(const char* filename, int& playerfloor, int& playerroom, i
     }
     return true;
 }
+
+// checks every room of every floor and marks which rooms are ok to start at and which traps the player
 static int markreachablerooms (int startfloor , int startroom , const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1 ], bool lockeddooropen , bool lift2open, bool visited[NUM_FLOORS][ROOMS_PER_FLOOR])
 {
     for(int f = 0 ; f<NUM_FLOORS ; f++){
@@ -547,10 +565,12 @@ static int markreachablerooms (int startfloor , int startroom , const char horiz
     }
     return count;
 }
+
 int countreachablerooms(int startfloor , int startroom , const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1 ]){
     bool visited[NUM_FLOORS][ROOMS_PER_FLOOR];
     return markreachablerooms(startfloor , startroom, horizontalconn , true , true , visited);
 }
+
 bool validatestartingroom(int startfloor , int startroom , const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR -1 ])
 {
     if(!isvalidroom(startfloor , startroom))
@@ -558,6 +578,7 @@ bool validatestartingroom(int startfloor , int startroom , const char horizontal
 return countreachablerooms(startfloor , startroom , horizontalconn) == TOTAL_ROOMS;
 }
 
+//checks item in rooms which are reachable
 static bool iteminmarkedroom(char symbol , const bool visited[NUM_FLOORS][ROOMS_PER_FLOOR], const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], const int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
 {
     for(int f = 0 ; f < NUM_FLOORS ; f++)
@@ -569,6 +590,7 @@ return true;
 return false;    
 }
 
+// checks whether the starting room is not trapped
 bool isstartroomplayable(int startfloor , int startroom ,const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], const int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
 {
     bool visited[NUM_FLOORS][ROOMS_PER_FLOOR];

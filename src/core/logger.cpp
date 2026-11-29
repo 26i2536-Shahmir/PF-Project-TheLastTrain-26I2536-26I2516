@@ -19,6 +19,7 @@ static int auditcapacity = 0;
 static int auditaccepted = 0;
 static int auditrejected = 0;
 
+// creates space in the line array for null
 static void addtext(char line[MAX_LINE_LEN], int& pos, const char* text)
 {
     for(int i = 0; text[i] != '\0' && pos < MAX_LINE_LEN - 1; i++)
@@ -28,6 +29,7 @@ static void addtext(char line[MAX_LINE_LEN], int& pos, const char* text)
     line[pos] = '\0';
 }
 
+// it converts integer digits into character digits for storing in a char array
 static void addnumber(char line[MAX_LINE_LEN], int& pos, int number)
 {
     if(number < 0) 
@@ -46,6 +48,7 @@ static void addnumber(char line[MAX_LINE_LEN], int& pos, int number)
     line[pos] = '\0';
 }
 
+// upon reaching 16 lines it doubles the dynamic memory to increase its capacity
 static void growauditlog()
 {
     int newcapacity;
@@ -64,6 +67,7 @@ static void growauditlog()
     auditcapacity = newcapacity;
 }
 
+// remembers the commands for showing summary at end
 void recordauditentry(int turn, const char* command, bool accepted, int energy, int time, int score)
 {
     if(command == nullptr)
@@ -103,6 +107,7 @@ void recordauditentry(int turn, const char* command, bool accepted, int energy, 
         auditrejected++;
 }
 
+// frees dynamic memory
 void clearauditlog()
 {
     for(int i=0; i < auditcount; i++)
@@ -114,6 +119,7 @@ void clearauditlog()
     auditcount = auditcapacity = auditaccepted = auditrejected = 0;
 }
 
+// saves game state before exit, doesnt run the error lines. 
 bool savegamestatetofile(const char* filename, int playerfloor, int playerroom, int energy, int time, int score, const char inventory[MAX_INVENTORY_CAPACITY], int inventorycount, const bool objectives[NUM_OBJECTIVES], int emergencytripsleft, const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], const int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
 {
     // never writes something that cant be loaded back
@@ -163,6 +169,8 @@ bool savegamestatetofile(const char* filename, int playerfloor, int playerroom, 
     return file.good();
 }
 
+// reading the save file back in the order it was written
+
 static bool expectword(ifstream& file, const char* expected)
 {
     char word[MAX_NAME_LEN];
@@ -171,6 +179,7 @@ static bool expectword(ifstream& file, const char* expected)
     return !file.fail() && stringequals(word, expected);
 }
 
+// reads label name and checks the number if it is in the range
 static bool readlabelledint(ifstream& file, const char* label, int minval, int maxval, int& value)
 {
     if(!expectword(file, label))
@@ -179,6 +188,7 @@ static bool readlabelledint(ifstream& file, const char* label, int minval, int m
     return !file.fail() && value >= minval && value <= maxval;
 }
 
+// reads incorrect or unknown symbols if in file
 static bool readsymbols(ifstream& file, char* dest, int count)
 {
     for(int i=0; i < count; i++)
@@ -192,6 +202,7 @@ static bool readsymbols(ifstream& file, char* dest, int count)
     return true;
 }
 
+// loads save file back 
 bool loadgamestatefromfile(const char* filename, int& playerfloor, int& playerroom, int& energy, int& time, int& score, char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount, bool objectives[NUM_OBJECTIVES], int& emergencytripsleft, char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
 {
     if(filename == nullptr)
@@ -295,6 +306,7 @@ bool loadgamestatefromfile(const char* filename, int& playerfloor, int& playerro
     return true;
 }
 
+// if an objective is completed it switches the empty brackets with a filled one
 static int writechecklistline(ofstream& file, bool done, const char* text, int points)
 {
     if(done) 
@@ -308,6 +320,7 @@ static int writechecklistline(ofstream& file, bool done, const char* text, int p
     return 0;
 }
 
+// writes a summary report of the current game
 void writegamesummaryreport(const char* filename, int score, int remainingenergy, int remainingtime, const bool objectives[NUM_OBJECTIVES], bool victory)
 {
     if(filename == nullptr) 

@@ -13,6 +13,7 @@ const int ITEM_WORD_COUNT = 16;
 const char* ITEM_WORDS[ITEM_WORD_COUNT] = {"key", "masterkey", "pack", "energy", "toolkit", "fuse", "pass", "liftpass", "medkit", "kit", "card", "trainkey", "carrier", "token", "cat", "passenger"};
 const char ITEM_SYMBOLS[ITEM_WORD_COUNT] = {ENT_MASTER_KEY, ENT_MASTER_KEY, ENT_ENERGY_PACK, ENT_ENERGY_PACK, ENT_EMERGENCY_TOOLKIT, ENT_FUSE, ENT_LIFT_PASS, ENT_LIFT_PASS, ENT_MEDICAL_KIT, ENT_MEDICAL_KIT, ENT_EMERGENCY_CARD, ENT_CABINET_TRAIN_KEY, ENT_CAT_CARRIER, ENT_OBSERVATION_TOKEN, ENT_CAT, ENT_PASSENGER};
 
+// prints the change in energy and time depending on movement done
 static void printcost(int deltaenergy, int deltatime)
 {
     cout << " [Energy ";
@@ -48,7 +49,7 @@ static void removeentityat(char entities[MAX_ENTITIES_PER_ROOM], int& entitycoun
     entities[entitycount] = ENT_NONE;
 }
 
-
+// index of clue in objjective list
 static int clueobjectiveindex(char symbol)
 {
     if(symbol == ENT_CLUE_4)
@@ -61,6 +62,7 @@ static int clueobjectiveindex(char symbol)
     return -1;
 }
 
+// return item's symbol after checking if entered text matches item's name
 static char itemsymbolfromtext(const char* text)
 {
     if(stringlength(text) == 1)
@@ -153,6 +155,7 @@ bool handlemovecommand(int targetfloor, int targetroom, int& currentfloor, int& 
 
 }
 
+// calculate energy and time cost for inspect command, prints whether a clue is in the room. If not then prints "nothing of interest".
 bool handleinspectcommand(int currentfloor, int currentroom, int& energy, int& time, const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int entitycount, bool objectives[NUM_OBJECTIVES], int& score)
 {
     if(!isvalidroom(currentfloor, currentroom) || entitycount < 0 || entitycount > MAX_ENTITIES_PER_ROOM)
@@ -213,6 +216,7 @@ static bool cannotpickup(char symbol, const bool objectives[NUM_OBJECTIVES])
     return true;
 }
 
+// first checks whether the item exists or is in the correct room. Second it calculates change in energy or time if any. Third it removes the collected entity from the room. Fourth it checks objectives and updates score.
 bool handlecollectcommand(char itemsymbol, int currentfloor, int currentroom, int& energy, int& time, int& score, char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int& entitycount, char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount, bool objectives[NUM_OBJECTIVES])
 {
     if(!isvalidroom(currentfloor, currentroom) || entitycount < 0 || entitycount > MAX_ENTITIES_PER_ROOM)
@@ -312,6 +316,7 @@ static bool canusehere(bool carried, bool rightroom, bool alreadydone, const cha
     return true;
 }
 
+// handles every usable item and checks whether it is being used in the correct place.
 bool handleusecommand(char itemsymbol, int currentfloor, int currentroom, int& energy, int& time, int& score, char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount, bool objectives[NUM_OBJECTIVES])
 {
     bool carried = hasitem(inventory, inventorycount, itemsymbol);
@@ -375,6 +380,7 @@ bool handleusecommand(char itemsymbol, int currentfloor, int currentroom, int& e
         return true;
 }
 
+// checks whether the cabinet is already opened, whether the cabinet is even in the room or not, verifies if all the clues are found, and checks if the code is correct
 bool handleunlockcabinetcommand(const char* code, int currentfloor, int currentroom, bool objectives[NUM_OBJECTIVES], int& score, char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int& entitycount)
 {
     if(code == nullptr || !isvalidroom(currentfloor, currentroom))
@@ -406,6 +412,7 @@ bool handleunlockcabinetcommand(const char* code, int currentfloor, int currentr
     cout << "The cabinet clicks open. The Train Key is inside. (+" << SCORE_CABINET_UNLOCK << " points)";
     return true;
 }
+
 
 bool checkendconditions(int energy, int time, const bool objectives[NUM_OBJECTIVES])
 {
@@ -450,6 +457,7 @@ static void printhelp()
     cout << "Move costs: door/stairs -2 E  -1 T, window -3 E  -2 T, lift -4 E  -3T\n";
 }
 
+// prints every exit from the room the user is in
 static void printexits(int floor, int room, const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], const char inventory[MAX_INVENTORY_CAPACITY], int inventorycount, int emergencytripsleft, bool lift2operational)
 {
     cout << " Exits:\n";
@@ -486,6 +494,8 @@ static void printexits(int floor, int room, const char horizontalconn[NUM_FLOORS
     }
 }
 
+//  renderdashboard generates a summary after every move
+// renderroomdetails generates the current room's number floor number and entities in the room
 static void showturnscreen(int floor, int room, int energy, int time, int score, const char inventory[MAX_INVENTORY_CAPACITY], int inventorycount, const bool objectives[NUM_OBJECTIVES], int emergencytripsleft, const char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR -1], const char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], const int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
 {
     renderdashboard(floor, room, energy, time, score, inventory, inventorycount, emergencytripsleft);
@@ -586,6 +596,7 @@ static bool choosestartingroom(int& playerfloor, int& playerroom, const char hor
     }
 }
 
+// generates the first screen and asks user to enter choice
 static bool startsession(int& playerfloor, int& playerroom, int& energy, int& time, int& score, char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount, bool objectives[NUM_OBJECTIVES], int& emergencytripsleft, char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR -1], char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
 {
     char line[MAX_LINE_LEN];
@@ -681,6 +692,7 @@ static bool rungameaction(const char* command, const char* argument, bool& accep
     return true;
 }
 
+// main function which utilizes every other function to run the game
 void runsimulation(int& playerfloor, int& playerroom, int& energy, int& time, int& score, char inventory[MAX_INVENTORY_CAPACITY], int& inventorycount, bool objectives[NUM_OBJECTIVES], int& emergencytripsleft, char horizontalconn[NUM_FLOORS][ROOMS_PER_FLOOR - 1], char roomentities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], int entitycounts[NUM_FLOORS][ROOMS_PER_FLOOR])
 {
     cout << "Rescue the passenger and the cat. Find the Train key and board the\n " << "train at F5-R2 before your Energy or Time reaches 0.\n";
