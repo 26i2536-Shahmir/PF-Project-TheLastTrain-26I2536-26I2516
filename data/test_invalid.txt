@@ -1,0 +1,39 @@
+9
+abc
+1
+F7-R1
+F3-R2
+F1-R1
+
+dance
+move
+move F9-R9
+move F1-R1
+move F1-R4
+move F5-R2
+collect key
+collect banana
+use fuse
+use key
+unlock 427
+inspect
+collect 4
+MOVE f1r2
+Collect <
+move F2-R2
+move F2-R1
+move F3-R1
+move F3-R2
+move F2-R1
+move F2-R2
+move F2-R3
+move F1-R3
+move F2-R3
+move F2-R4
+move F4-R4
+load
+save
+status
+objectives
+exits
+quit
