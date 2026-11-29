@@ -16,3 +16,23 @@ This project strictly follows primitive procedural programming concepts:
 g++ -std=c++17 -Wall -Wextra -Iinclude src/core/*.cpp -o last_train
 ./last_train
 ```
+## Verifying deterministic output
+
+Run the same command script twice and compare the results:
+
+```powershell
+Get-Content data\test_victory.txt | .\last_train > run1.txt
+copy out\game_summary.txt summary1.txt
+Get-Content data\test_victory.txt | .\last_train > run2.txt
+fc.exe run1.txt run2.txt
+fc.exe summary1.txt out\game_summary.txt
+```
+
+Both comparisons print `FC: no differences encountered`.
+
+| Test file | Expected result |
+|---|---|
+| `test_victory.txt` | Victory, score 520, Energy 23, Time 3 |
+| `test_defeat.txt` | Defeat (Time ran out), score 180, Energy 46, Time 0 |
+| `test_invalid.txt` | Bad input is rejected with no cost and no crash |
+| `test_save_part1.txt` then `test_save_part2.txt` | Quit halfway, resume, same final result as `test_victory.txt` |
