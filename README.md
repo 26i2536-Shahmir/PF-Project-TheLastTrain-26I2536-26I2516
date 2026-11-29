@@ -1,5 +1,5 @@
 # The Last Train - Programming Fundamentals Project (Procedural / No Structs)
-
+Group members: Shahmir Ali (26I2536), Safiullah (26I2516)
 CS-1002: Programming Fundamentals (AI & DS)
 
 ## Architecture Overview
